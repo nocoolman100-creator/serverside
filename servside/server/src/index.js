@@ -96,6 +96,13 @@ app.post('/bootstrap/logs', (req, res) => {
 });
 
 app.post('/admin/keys', requireAdmin, (req, res) => {
+  app.get('/admin/keys', (req, res) => {
+  if (req.query.token !== process.env.ADMIN_TOKEN) return res.status(401).json({ error: 'no' });
+  const userId = nanoid(12);
+  db.prepare('insert into users (id, created, credits, concurrency) values (?,?,?,?)')
+    .run(userId, Date.now(), Number(process.env.DEFAULT_CREDITS || 250), Number(process.env.MAX_CONCURRENCY || 2));
+  res.json({ userId, key: mintKey(userId, req.query.kind === 'bootstrap' ? 'bootstrap' : 'user') });
+});
   const kind = req.body?.kind === 'bootstrap' ? 'bootstrap' : 'user';
   let userId = req.body?.userId;
   if (!userId) {
