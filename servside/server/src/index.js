@@ -121,5 +121,11 @@ app.post('/admin/credits', requireAdmin, (req, res) => {
 
 app.get('/admin/agents', requireAdmin, (req, res) => res.json(db.prepare('select * from agents').all()));
 
+if (db.prepare('select count(*) c from keys').get().c === 0) {
+  const userId = nanoid(12);
+  db.prepare('insert into users (id, created, credits, concurrency) values (?,?,?,?)')
+    .run(userId, Date.now(), Number(process.env.DEFAULT_CREDITS || 250), Number(process.env.MAX_CONCURRENCY || 2));
+  console.log('BOOTSTRAP KEY:', mintKey(userId, 'bootstrap'));
+}
 const server = app.listen(Number(process.env.PORT || 8080), () => console.log('listening'));
 attach(server);
